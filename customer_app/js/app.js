@@ -265,6 +265,31 @@ function renderLiveProductSections() {
     bindAddButtons(shopContainer);
   }
 }
+async function loadApiProductFallback() {
+  try {
+    const routeName = route().split('?')[0].split('/')[0];
+    if (routeName === 'home') {
+      const data = await request('/products?featured=true&per_page=3');
+      const featured = data.products.length ? data.products : (await request('/products?per_page=3')).products;
+      state.products = featured;
+      const container = $('#featured-products');
+      if (container) {
+        container.innerHTML = featured.length ? featured.map(productCard).join('') : `<div class="empty-state full"><h2>The collection is being prepared.</h2><p>Our catalog will appear here as soon as products are published.</p></div>`;
+        bindAddButtons(container);
+      }
+    } else if (routeName === 'shop') {
+      const data = await request('/products?per_page=100');
+      state.products = data.products;
+      const container = $('#shop-products');
+      if (container) {
+        container.innerHTML = data.products.length ? data.products.map(productCard).join('') : `<div class="empty-state full"><h2>No products found.</h2><p>Try a different search or browse the full collection.</p></div>`;
+        bindAddButtons(container);
+      }
+    }
+  } catch (error) {
+    console.warn('PAPERPLAZO API catalog fallback could not be loaded:', error.message);
+  }
+}
 async function connectLiveProducts() {
   state.productListener?.();
   state.productListener = null;
@@ -276,11 +301,8 @@ async function connectLiveProducts() {
       state.firestoreProducts = snapshot.map(mapFirestoreProduct);
       renderLiveProductSections();
     }, error => {
-      const message = `<p class="error">${escapeHtml(error.message || 'The product catalog could not be loaded.')}</p>`;
-      const featured = $('#featured-products');
-      const shop = $('#shop-products');
-      if (featured) featured.innerHTML = message;
-      if (shop) shop.innerHTML = message;
+      console.warn('Live Firebase product updates are unavailable:', error.message);
+      loadApiProductFallback();
     });
   } catch (error) {
     console.warn('Live Firebase product updates are unavailable:', error.message);
