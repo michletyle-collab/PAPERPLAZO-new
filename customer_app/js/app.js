@@ -456,7 +456,22 @@ async function render() {
   requestAnimationFrame(() => app.classList.add('page-ready'));
   initScrollAnimations();
 }
-document.getElementById('mobile-toggle').onclick = () => { const nav = $('#site-nav'); nav.classList.toggle('open'); $('#mobile-toggle').setAttribute('aria-expanded', String(nav.classList.contains('open'))); };
+const mobileToggle = document.getElementById('mobile-toggle');
+mobileToggle.onclick = () => {
+  const nav = $('#site-nav');
+  const isOpen = nav.classList.toggle('open');
+  mobileToggle.setAttribute('aria-expanded', String(isOpen));
+  mobileToggle.setAttribute('aria-label', isOpen ? 'Close navigation' : 'Open navigation');
+  mobileToggle.textContent = isOpen ? '×' : '☰';
+};
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') {
+    $('#site-nav').classList.remove('open');
+    mobileToggle.setAttribute('aria-expanded', 'false');
+    mobileToggle.setAttribute('aria-label', 'Open navigation');
+    mobileToggle.textContent = '☰';
+  }
+});
 window.addEventListener('hashchange', render);
 window.addEventListener('paperplazo-auth-state', () => connectLiveProducts());
 (async () => { try { if (state.token) { const result = await request('/auth/me'); state.user = result.user; localStorage.setItem('paperplazo_customer_user', JSON.stringify(result.user)); await mergeGuestCart(); } await refreshCart(); } catch (error) { console.warn(error.message); } render(); })();
